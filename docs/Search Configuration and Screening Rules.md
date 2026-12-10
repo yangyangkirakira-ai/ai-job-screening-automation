@@ -1,5 +1,5 @@
 # Search Configuration and Screening Rules
-1
+
 This document explains how I adapted Career Ops for multiple search tracks, using the China track as a configuration example.
 
 ## 1. Start with One Workflow, Then Create Separate Tracks
