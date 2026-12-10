@@ -48,13 +48,13 @@ The following is an illustrative extract, not a complete configuration:
 ```yaml
 title_filter:
   positive:
-    - 产品经理 + AI
-    - 产品经理 + 用户
-    - 产品运营 + 增长
+    - 产品经理(pm) + AI
+    - 产品经理 (pm)+ 用户(user)
+    - 产品运营 (pm)+ 增长(growth)
     - AI评测
   negative:
-    - 实习生
-    - 校园招聘
+    - 实习生 (intern)
+    - 校园招聘(graduate)
 
 location_filter:
   strict: false
