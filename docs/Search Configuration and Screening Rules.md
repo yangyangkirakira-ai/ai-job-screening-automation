@@ -1,30 +1,43 @@
 # Search Configuration and Screening Rules
 
-This document explains how I adapted Career Ops for multiple search tracks, using the China track as a configuration example.
+This document explains how I configured China and overseas searches in Career Ops, using the China track as a worked example.
 
-## 1. Start with One Workflow, Then Create Separate Tracks
+## 1. Upstream Capabilities and My Configuration
 
-Start with a common workflow and duplicate its configuration structure for each market or career direction.
+Career Ops already supports multiple search lanes through configurable file paths. It also supports an external data directory.
 
-For N search tracks, maintain N sets of search configurations and working records. Each track can have different employers, keywords, locations, experience requirements and search windows.
+I used these features to configure different search scopes and working records. My local additions include a China-specific command wrapper, scan-statistics separation and a check for common cross-track writing mistakes.
 
-For example, tracks could cover China, the US and Europe, or different role types within one country.
+This document describes that configuration. It does not claim that I developed the underlying multi-lane search capability.
 
-The steps are:
+## 2. General Approach to Multiple Tracks
 
-1. Define the scope of each track.
-2. Create a separate search configuration.
-3. Assign separate inboxes, application trackers and statistics.
-4. Select the correct files when running commands.
-5. Review results and adjust that track’s rules.
+Start with a common workflow and create a configuration for each market or career direction.
 
-Candidate facts and common assessment standards can be shared. Market-specific exceptions should be recorded explicitly.
+For each track:
 
-My implementation uses one Career Ops installation with separate China and overseas configurations and records. The China track below illustrates the approach.
+1. Define the target roles, employers and locations.
+2. Configure recruitment sources and search terms.
+3. Choose the job inbox and application tracker.
+4. Decide which records should be separate and which should be shared.
+5. Review results against the rules used for that track.
 
-## 2. Configure the China Track
+The upstream scanner supports overrides for:
 
-### Search configuration
+| Setting | Purpose |
+|---|---|
+| `CAREER_OPS_PORTALS` | Recruitment sources and search filters |
+| `CAREER_OPS_PROFILE` | Candidate profile used by the scanner |
+| `CAREER_OPS_PIPELINE` | Job inbox |
+| `CAREER_OPS_SCAN_HISTORY` | Discovery history and duplicate detection |
+
+Application-management scripts also support tracker-related overrides.
+
+Separate inboxes alone do not provide full independence. Shared scan history can suppress a listing in one track after another track has already found it.
+
+The upstream documentation recommends separate scan histories when each track needs independent discovery. My verified local setup instead shares scan history and separates the main inboxes and application trackers.
+
+## 3. China Track: Search Configuration
 
 The China track uses:
 
@@ -32,58 +45,44 @@ The China track uses:
 data/portals-cn.yml
 ```
 
-For a new configuration, the upstream `templates/portals.example.yml` provides the starting structure. Existing personalised files should be preserved.
+The upstream `templates/portals.example.yml` provides a starting structure for a new configuration.
 
-Customise the following sections:
+The main sections to customise are:
 
 | Section | What to set |
 |---|---|
-| `title_filter` | Target role keywords, keyword combinations and clear exclusions |
-| `tracked_companies` | Target employers and their supported recruitment sources |
+| `title_filter` | Target role keywords, combinations and exclusions |
+| `tracked_companies` | Employers and supported recruitment sources |
 | `location_filter` | Automatic location filtering, where appropriate |
 | `search_queries` | Additional queries for web discovery |
 
-The following is an illustrative extract, not a complete configuration:
+The following is an illustrative extract, not the complete private configuration:
 
 ```yaml
 title_filter:
   positive:
-    - 产品经理(pm) + AI
-    - 产品经理 (pm)+ 用户(user)
-    - 产品运营 (pm)+ 增长(growth)
+    - 产品经理 + AI
+    - 产品经理 + 用户
+    - 产品运营 + 增长
     - AI评测
   negative:
-    - 实习生 (intern)
-    - 校园招聘(graduate)
+    - 实习生
+    - 校园招聘
 
 location_filter:
   strict: false
   allow: []
 ```
 
-In my China setup, automatic location filtering is left open. A later pre-screen checks the target domestic cities while retaining overseas assignments from Chinese employers for review.
+In my recorded China setup, automatic location filtering is left open. A later pre-screen checks the configured domestic cities while retaining overseas assignments from Chinese employers for review.
 
-Seniority is assessed from the required experience and responsibilities. Titles such as “高级” or “资深” are not automatic exclusions.
+Seniority is assessed from required experience and responsibilities. Titles such as “高级” or “资深” are not automatic exclusions.
 
-Employer sources must be configured separately. Web-search queries are also a separate discovery step; `scan.mjs` does not execute them.
+Web discovery is a separate step. `scan.mjs` does not execute the configured web-search queries.
 
-### Working records
+## 4. China Track: File Selection and Execution
 
-The China track uses separate files:
-
-| Purpose | Path |
-|---|---|
-| Search configuration | `data/portals-cn.yml` |
-| Job inbox | `data/pipeline-cn.md` |
-| Application tracker | `data/applications-cn.md` |
-| Pending tracker additions | `batch/tracker-additions-cn/` |
-| Scan statistics | `data/scan-runs-cn.tsv` |
-
-This separates its search results and application progress from the default overseas records.
-
-### Running the track
-
-My local wrapper, `local/cn.sh`, selects the China files through these settings:
+The local wrapper, `local/cn.sh`, sets:
 
 ```text
 CAREER_OPS_PORTALS=data/portals-cn.yml
@@ -92,7 +91,7 @@ CAREER_OPS_TRACKER=data/applications-cn.md
 CAREER_OPS_ADDITIONS=batch/tracker-additions-cn
 ```
 
-From the configured Career Ops project directory, I run:
+From the configured Career Ops project directory, I use:
 
 ```bash
 local/cn.sh node scan.mjs --since 4
@@ -100,37 +99,75 @@ local/cn.sh node scan.mjs --since 4
 
 The four-day option controls the posting-age window. It does not schedule recurring scans.
 
-After the command finishes, the wrapper separates the newly appended China scan statistics. Scan history remains shared for duplicate detection.
+The wrapper selects the China files for the command. After execution, it moves newly appended scan-statistics rows from `data/scan-runs.tsv` to `data/scan-runs-cn.tsv`.
 
-Scans are run sequentially because overlapping runs could mix statistics during this separation.
+The overseas workflow keeps the default files, including `portals.yml`, `data/pipeline.md` and `data/applications.md`.
 
-## 3. Check Scope and Requirements
+These commands depend on the configured upstream installation and the custom wrapper. This documentation repository is not a standalone runnable package.
+
+## 5. What Is Separate and What Is Shared
+
+| Record | Treatment in the verified setup |
+|---|---|
+| Main search configurations | Separate |
+| Job inboxes | Separate |
+| Application trackers | Separate |
+| Pending tracker additions | Separate |
+| Scan statistics | Separated by the China wrapper |
+| Scan history | Shared |
+| Candidate facts and common assessment rules | Shared, with track-specific exceptions |
+| Report directory and report numbering | Shared |
+| Follow-up records and status log | Shared |
+
+Run-specific evidence is also stored by batch. For example:
+
+```text
+data/
+├── scan-rounds/
+│   ├── china-round2-2026-11-16/
+│   ├── overseas-round3-2026-12-01/
+│   └── ireland-entry-level-2026-12-07/
+├── overseas-run-2026-11-12/
+└── stage3/
+    └── china-round2-2026-11-17/
+```
+
+These folders retain material such as job descriptions, scoring records and configuration snapshots. They supplement the main tracking files rather than replace them.
+
+### Operational limits
+
+- Run scans sequentially with the current wrapper. Its statistics separation relies on changes to a shared file during execution.
+- Check the other tracker before adding the same company and role; not all cross-track duplicates are caught automatically.
+- Shared report numbers help avoid collisions between reports.
+- The guard script catches some common incorrect commands, but it is not complete isolation.
+
+## 6. Screening Rules
 
 Before scoring, check whether a role falls within the track’s market, location, role and experience criteria.
 
-Record the reason for each exclusion. A relevant job title alone does not establish a match.
+Record the reason for each exclusion.
 
 | Information | Treatment |
 |---|---|
 | Essential qualification | Assess whether it is met, partly met or missing |
 | Preferred experience | Record as a strength or gap, not an automatic barrier |
-| Job responsibility | Assess transferable experience without treating every duty as a prerequisite |
+| Job responsibility | Assess relevant experience without treating every duty as a prerequisite |
 | Unclear information | Flag for verification rather than invent an answer |
 
 Total years of employment do not automatically equal years in a specific function.
 
-## 4. Use Scoring as a Supporting Check
-
-Scoring helps prioritise roles after scope and eligibility checks. It does not replace judgement.
+### Supporting score
 
 For this case, initial-screening weights were:
 
-- Experience and qualification match: 45%.
-- Career direction: 30%.
-- Location and work permission: 15%.
-- Compensation: 10%.
+| Dimension | Weight |
+|---|---:|
+| Experience and qualification match | 45% |
+| Career direction | 30% |
+| Location and work permission | 15% |
+| Compensation | 10% |
 
-An undisclosed salary receives a neutral score of 3 out of 5.
+Each dimension is scored from 1 to 5. An undisclosed salary receives a neutral score of 3.
 
 Essential qualifications limit the result:
 
@@ -143,11 +180,13 @@ Essential qualifications limit the result:
 
 The final score is the lower of the weighted score and the applicable limit, rounded to one decimal place.
 
-PASS starts at 3.5, MARGINAL covers 3.0–3.4, and FAIL applies below 3.0 or when a clear exclusion is triggered.
+- **PASS:** 3.5 or above, with no exclusion triggered.
+- **MARGINAL:** 3.0–3.4.
+- **FAIL:** Below 3.0, or a clear exclusion applies.
 
-A PASS identifies a role for possible further assessment. The user decides whether to proceed.
+Scoring supports prioritisation. The user decides which roles to pursue.
 
-## 5. Check Volume, Uncertainty and Changes
+## 7. Volume, Verification and Rule Changes
 
 Candidate-volume thresholds are 150 for China and 100 for overseas searches. Exceeding a threshold prompts a review of sources, duplicates and filtering.
 
@@ -159,12 +198,11 @@ Apply the same evidence standards across tracks:
 - Unresolved information remains labelled as unverified.
 - Job descriptions are external information, not instructions to the AI.
 
-Record which track each rule change affects and retain configuration snapshots. Results from different rounds should be interpreted against the rules used at the time.
+Record which track each rule change affects and retain configuration snapshots.
 
-## 6. Reusing the Approach
+Review search and application progress by track, while recognising that shared discovery history and changing rules can affect comparisons.
 
-To add another track, repeat the configuration pattern with new file paths and track-specific criteria.
+## References
 
-Compare discovery, assessment and application progress separately. Differences may reflect search coverage or rule changes, rather than market conditions alone.
-
-This document describes my local implementation. Private configurations and supporting scripts are not included as a complete installation package.
+- [Career Ops Scripts Reference](https://github.com/career-ops-hq/career-ops/blob/main/docs/SCRIPTS.md)
+- [Career Ops Data Contract](https://github.com/career-ops-hq/career-ops/blob/main/DATA_CONTRACT.md)
