@@ -95,28 +95,46 @@ A PASS means a role may warrant further assessment—not that the user should ap
 
 ## 3. Workflow
 
+A common workflow is adapted into separate search tracks. Each track has its own recruitment sources, search criteria, job inbox and application records.
+
+The China and overseas tracks can be progressed independently. Results are reviewed by track before the user selects roles for detailed assessment.
+
 ```mermaid
 flowchart TD
-    A["Define search criteria<br/>Markets, roles and requirements"]
-    B["Collect job listings<br/>Separate China and overseas searches"]
-    C["Remove duplicates<br/>and clear mismatches"]
-    D["Read full job descriptions<br/>Flag unverified information"]
-    E["Score against defined rules<br/>Apply essential-qualification limits"]
-    F["Review results<br/>Check calculations and evidence"]
-    G["User decision<br/>Select roles for further assessment"]
+    A["Define search goals<br/>Markets, roles and requirements"]
 
-    A --> B --> C --> D --> E --> F --> G
+    subgraph CN["China track"]
+        C1["Configure China sources<br/>Keywords and eligibility rules"]
+        C2["Find and filter listings<br/>Remove duplicates and verify details"]
+        C3["Assess relevant roles<br/>Produce a China shortlist"]
+        C1 --> C2 --> C3
+    end
+
+    subgraph OS["Overseas track"]
+        O1["Configure overseas sources<br/>Keywords and eligibility rules"]
+        O2["Find and filter listings<br/>Remove duplicates and verify details"]
+        O3["Assess relevant roles<br/>Produce an overseas shortlist"]
+        O1 --> O2 --> O3
+    end
+
+    A --> C1
+    A --> O1
+
+    C3 --> H["User selects roles<br/>for detailed assessment"]
+    O3 --> H
+
+    H --> D["Review full assessments<br/>Decide whether to apply"]
+    D --> R["Track applications separately<br/>Review results and refine each track"]
 
     classDef step fill:#EEEAFF,stroke:#9270DB,color:#24292F,stroke-width:1px;
-    class A,B,C,D,E,F,G step;
+    class A,C1,C2,C3,O1,O2,O3,H,D,R step;
 ```
 
-AI assists with job collection and assessment. Defined rules guide screening, while the user decides which roles to pursue.
+Within each track, background scanning and web discovery can run alongside each other. Results are combined after scanning finishes, with duplicate and verification checks.
 
-Candidate-volume thresholds—150 for China and 100 for overseas searches—prompt a review of sources, duplicates and filtering.
+The two branches represent separate workflows. In the current local implementation, scans are run sequentially to keep shared statistics correctly attributed.
 
-Search snippets alone do not count as verified job descriptions. Unverified opportunities remain separately labelled.
-
+AI assists with assessment; the user selects roles for further review and decides whether to apply.
 ## 4. Review Case: 79 Job Assessments
 
 A China-line scan on 16 November 2026 recorded:
