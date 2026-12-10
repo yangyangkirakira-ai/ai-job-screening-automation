@@ -8,6 +8,14 @@ Career Ops provides job scanning, configurable search lanes, structured assessme
 
 I used these existing capabilities to organise my China and overseas searches, then adapted the configuration and supporting workflow to my requirements.
 
+Career Ops provides job scanning, configurable search lanes, structured assessments, CV generation and application tracking.
+
+**This case study focuses on configuring separate search tracks:** defining what each track searches for, directing results to the appropriate inbox and application tracker, and identifying which records remain shared.
+
+Search tracks can be organised by country or region, role type, or career direction. Each can use different employers, keywords and screening criteria, making it easier to manage distinct searches and review their results separately.
+
+I applied this approach to China and overseas searches, adapting the configuration and supporting workflow to my requirements. These two tracks serve as a practical example of the broader approach. Local recruitment-source parsers support the workflow but are not the main focus of this case study.
+
 | Area | Upstream capability | My configuration or improvement |
 |---|---|---|
 | Search | Recruitment-source scanning and configurable filters | Market-specific employers, keywords, locations and eligibility rules |
