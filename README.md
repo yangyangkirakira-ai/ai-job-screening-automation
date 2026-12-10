@@ -1,49 +1,55 @@
-# AI-Assisted Job Screening: Search Configuration and Workflow Improvements
+# AI-Assisted Job Screening: Configuring Separate Search Tracks
 
 A personal case study based on the open-source [Career Ops](https://github.com/career-ops-hq/career-ops) tool.
 
-## What Comes from Career Ops, and What I Changed
-
 Career Ops provides job scanning, configurable search lanes, structured assessments, CV generation and application tracking.
-
 
 **This case study focuses on configuring separate search tracks:** defining what each track searches for, directing results to the appropriate inbox and application tracker, and identifying which records remain shared.
 
-Search tracks can be organised by country or region, role type, or career direction. Each can use different employers, keywords and screening criteria, making it easier to manage distinct searches and review their results separately.
+Tracks can be organised by country or region, role type, or career direction. Each can use different employers, keywords and screening criteria.
 
-I applied this approach to China and overseas searches/tracks, adapting the configuration and supporting workflow to my requirements. These two tracks serve as a practical example of the broader approach. Local recruitment-source parsers support the workflow but are not the main focus of this case study.
+I applied this approach to China and overseas searches. These two tracks illustrate how the existing tool can be adapted to manage different searches without combining their inboxes or application records.
 
-| Area | Upstream capability | My configuration or improvement |
-|---|---|---|
-| Search | Recruitment-source scanning and configurable filters | Market-specific employers, keywords, locations and eligibility rules |
-| Multiple search lanes | Configurable paths for different search configurations and records | Separate China and overseas inboxes and application trackers |
-| Recruitment sources | Provider framework and support for local parsers | Five local parsing scripts implemented with AI coding assistance |
-| Record handling | Application tracking and reporting tools | A China-specific command wrapper, scan-statistics separation and checks for common cross-track writing mistakes |
-| Assessment | Structured job evaluation | Explicit screening weights, essential-qualification limits and uncertainty rules |
-| Review | Saved assessments and reports | Rule snapshots, batch-level evidence and corrections to unsupported job-status decisions |
+## 1. My Contribution
+
+Multiple search lanes are an upstream Career Ops capability. My contribution was configuring and adapting that capability for my requirements.
+
+| Area | My work |
+|---|---|
+| Search scope | Defined market-specific employers, role keywords, locations and eligibility criteria |
+| Record separation | Configured separate China and overseas job inboxes and application trackers |
+| Command handling | Added a China-specific wrapper to select the correct files and separate scan statistics |
+| Error prevention | Added a check for common commands that could write China updates into overseas records |
+| Review and maintenance | Retained rule snapshots and batch-level evidence, and corrected unsupported job-status decisions |
 
 I defined the requirements and made decisions about the configuration and workflow. Claude Code and Codex assisted with implementation, troubleshooting and verification.
 
-**Focus:** Requirements analysis · Workflow configuration · Source integration · AI output review
+Local recruitment-source parsers and scoring adjustments support this workflow; they are not the main focus of the project.
 
-## 1. Why I Customised the Workflow
+## 2. Why Separate Search Tracks?
 
-Different markets require different recruitment sources, search terms and eligibility checks. Separate records made it easier to manage opportunities and review progress by market.
+Different searches may require different sources and selection criteria.
 
-During use, I also encountered:
+For example:
 
-- Duplicate listings across countries and recruitment aggregators.
-- Relevant-sounding titles with unsuitable responsibilities.
-- Inconsistent treatment of essential and preferred qualifications.
-- Unavailable pages being mistaken for confirmed job closures.
+| Track basis | What may differ |
+|---|---|
+| Country or region | Recruitment sites, language, location and work-permission requirements |
+| Role type | Keywords, responsibilities and essential experience |
+| Career direction | Target employers, transferable skills and assessment priorities |
 
-The aim was to make the search easier to manage and its decisions easier to trace.
+Keeping these searches distinct makes it easier to:
 
-## 2. China and Overseas Search Tracks
+- Adjust one search without changing the others.
+- Retain the reasons behind exclusions and assessments.
+- Track application progress within the relevant search.
+- Review results against the criteria used for that track.
 
-The two tracks follow a common process but use different search configurations, job inboxes and application trackers.
+My China and overseas setup follows this pattern. It does not provide complete data isolation: some supporting records remain shared.
 
-Their inboxes and application records are not merged. Each track is reviewed against its own search scope.
+## 3. Workflow
+
+Each track has its own search configuration, job inbox and application tracker. Results remain within their respective tracks.
 
 ```mermaid
 flowchart TD
@@ -82,98 +88,68 @@ flowchart TD
     class A,C1,C2,C3,C4,C5,C6,C7,O1,O2,O3,O4,O5,O6,O7 step;
 ```
 
-The branches represent separate workstreams, not complete data isolation or a guarantee of safe simultaneous execution.
+The branches represent separate workstreams, not a guarantee of safe simultaneous execution. AI assists with assessment; the user decides which roles to pursue.
 
-### Separate records
+## 4. How the Records Are Organised
+
+### Main working files
 
 | Purpose | China track | Overseas track |
 |---|---|---|
-| Main search configuration | `data/portals-cn.yml` | `portals.yml` |
+| Search configuration | `data/portals-cn.yml` | `portals.yml` |
 | Job inbox | `data/pipeline-cn.md` | `data/pipeline.md` |
 | Application tracker | `data/applications-cn.md` | `data/applications.md` |
 | Scan statistics after separation | `data/scan-runs-cn.tsv` | `data/scan-runs.tsv` |
 
 These are the main working files, not the complete storage layout.
 
-Job descriptions, scoring records and configuration snapshots are also retained in folders for individual search rounds. Examples include:
+Job descriptions, scoring records and configuration snapshots are also retained in folders for individual search rounds, such as:
 
 - `data/scan-rounds/china-round2-2026-11-16/`
 - `data/stage3/china-round2-2026-11-17/`
 - `data/overseas-run-2026-11-12/`
-- `data/scan-rounds/overseas-round3-2026-12-01/`
 
 ### Shared records and practical limits
 
 The verified setup still shares scan history, report numbering, the reports directory, follow-up records and the status log.
 
-Shared scan history supports duplicate detection, but it can also prevent a listing already found in one track from appearing in the other. The upstream documentation recommends separate scan histories when independent discovery is required.
+Shared scan history can prevent a listing already found in one track from appearing in another. Career Ops recommends separate scan histories when independent discovery is required.
 
-The China wrapper separates statistics by checking rows added to a shared file during a command. Scans should therefore run sequentially with this implementation to avoid mixing their statistics.
-
-## 3. Recruitment-Source Extensions
-
-Using AI coding assistance, I implemented local parsers and connected their output to the existing scanner.
-
-| Source | Approach |
-|---|---|
-| TikTok | Public recruitment API, filtered by target cities |
-| SHEIN | Public job-listing API |
-| Booking.com | Paginated public recruitment data |
-| Zalando | Job links and locations extracted from recruitment pages |
-| Revolut | Browser-based page reading, with a link-extraction fallback |
-
-The scripts return listings in the format expected by Career Ops, allowing its existing filters and duplicate checks to process them.
-
-These implementations reflect the websites at the time of use. Changes to recruitment interfaces may require maintenance.
-
-## 4. Screening and Review
-
-The rules distinguish:
-
-- Clear exclusions from factors that affect suitability.
-- Essential qualifications from preferred experience.
-- Confirmed information from unresolved questions.
-
-Weighted scoring helps prioritise roles. Essential-qualification limits prevent strengths in other areas from hiding a critical gap.
-
-A screening PASS identifies a role for further consideration. The user decides whether to continue or apply.
+The China wrapper separates statistics by checking rows added to a shared file during execution. Scans should therefore run sequentially with this implementation to avoid mixing their statistics.
 
 For the configuration example and screening rules, see [Search Configuration and Screening Rules](docs/Search%20Configuration%20and%20Screening%20Rules.md).
 
-## 5. Examples of Checks and Corrections
+## 5. Supporting Features and Checks
 
-### Correcting unsupported closure decisions
+### Recruitment sources
 
-Two listings were initially classified as expired after their original pages became unavailable. The classifications were withdrawn and changed to “unverified,” because page failure alone did not establish that recruitment had ended.
+With AI coding assistance, I implemented local parsers for TikTok, SHEIN, Booking.com, Zalando and Revolut. They return listings in the format expected by Career Ops, using public recruitment data or browser-based page reading.
 
-### Distinguishing failed scans from successful retries
+These integrations support discovery and may need updates when recruitment websites change.
 
-In one China-track round, the first scan attempt failed because of network access. The successful retry was recorded separately, so a failed run reporting zero jobs would not be interpreted as no available opportunities.
+### Screening rules
 
-### Checking saved assessment records
+I made the distinction between essential qualifications, preferred experience and unresolved information explicit.
 
-That round produced 79 initial assessments: 32 PASS, 19 MARGINAL and 28 FAIL.
+Weighted scores help prioritise roles. Essential-qualification limits prevent strengths in other dimensions from hiding a critical gap. A screening PASS identifies a role for further consideration, not an instruction to apply.
 
-During case-study preparation on 10 December 2026, a separate check with Codex found no discrepancies in the saved calculations, score limits or categories.
+### Corrections made during use
 
-This verifies record consistency, not matching accuracy. It does not establish that every judgement was manually confirmed or that the jobs remain open.
+- **Unavailable pages:** Two listings incorrectly marked as expired were restored to “unverified,” because page failure alone did not establish that recruitment had ended.
+- **Failed scans:** A failed attempt and its successful retry were recorded separately, so a failed run reporting zero jobs would not be interpreted as no available opportunities.
+- **Changing criteria:** Rule snapshots preserve the configuration used for each round, helping distinguish rule changes from changes in search results.
 
-## 6. Tools and Repository Scope
+One China round produced 79 initial assessments. A later check with Codex found no discrepancies in the saved calculations, score limits or categories. This confirms record consistency, not matching accuracy.
 
-| Tool or format | Use |
-|---|---|
-| YAML | Recruitment sources, keywords and search filters |
-| Shell / Zsh | Track selection and scan-statistics separation |
-| JavaScript / Node.js | Local parsing scripts, calculations and reporting |
-| Playwright | Browser-based page reading |
-| JSON / Markdown | Evidence records, assessment results and documentation |
-| Claude Code / Codex | Assisted implementation, troubleshooting and verification |
+## 6. Tools and Scope
+
+**Tools:** YAML · Shell/Zsh · JavaScript/Node.js · Playwright · JSON · Markdown · Claude Code · Codex
 
 This repository documents the configuration and workflow. It is not a complete installation package.
 
 Personal profiles, CVs, application records and individual job assessments remain private.
 
-Current limitations include subjective matching judgements, possible false exclusions from filters, shared records, batch-specific scripts and changing recruitment websites. Interview rates, offer rates and time savings were not measured.
+Current limitations include shared supporting records, subjective matching judgements, possible false exclusions from filters, batch-specific scripts and changing recruitment websites. Interview rates, offer rates and time savings were not measured.
 
 ## 7. Upstream Project and Attribution
 
