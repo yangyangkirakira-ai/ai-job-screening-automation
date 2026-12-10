@@ -1,54 +1,101 @@
 # ai-job-screening-automation
-# AI-Assisted Job Screening: Workflow Customisation and Quality Review
+# AI-Assisted Job Screening: Independent Search Workflows
 
 A personal project based on the open-source [Career Ops](https://github.com/career-ops-hq/career-ops) tool.
 
-I adapted Career Ops for my own job search by defining screening rules, separating China and overseas workflows, adding recruitment sources, and checking AI-generated assessments.
+## My Contribution
 
-Separate records make it easier to review results by market and adjust search criteria and application priorities. This case study describes the workflows I used; the approach could also be adapted for other markets.
+I customised an existing job-search tool to support separate China and overseas workflows. My work focused on:
 
-**Focus:** Requirements analysis · Workflow automation · Screening rules · AI output review
+- **Search configuration:** translating job-search preferences into market-specific sources, keywords, location rules and eligibility checks.
+- **Separate workflows and records:** maintaining independent job inboxes, application trackers and scan statistics for China and overseas searches.
+- **Recruitment-source extensions:** implementing five local parsing scripts with AI coding assistance.
+- **Process checks:** adding checks for common cross-track writing mistakes, clarifying screening rules, and correcting unsupported job-status classifications.
 
-## 1. The Problem
+I defined the requirements and made decisions about the rules and workflow. Claude Code and Codex assisted with implementation, troubleshooting and verification.
 
-Collecting more job listings did not always produce more relevant opportunities. During use, I encountered:
+The core scanning and assessment framework comes from Career Ops.
+
+## 1. Why I Customised the Workflow
+
+Different markets require different recruitment sources, search terms and eligibility checks. Keeping everything in one undifferentiated workflow made it harder to review relevant opportunities and maintain clear records.
+
+During use, I also encountered:
 
 - Duplicate listings across countries and recruitment aggregators.
-- Relevant-sounding job titles with unsuitable responsibilities.
-- Inconsistent scores between initial screening and detailed assessment.
-- High scores despite missing essential qualifications.
-- Different market requirements becoming mixed in records and statistics.
+- Relevant-sounding titles with unsuitable responsibilities.
+- Inconsistent assessments of essential and preferred qualifications.
 - Unavailable pages being mistaken for confirmed job closures.
 
-My goal was to make screening more consistent and traceable, while keeping application decisions with the user.
+The aim was to make the search easier to manage and its decisions easier to trace.
 
-## 2. What I Contributed
+## 2. Independent China and Overseas Workflows
 
-### Turning preferences into screening rules
+The two tracks follow a common process but use separate configurations and working records.
 
-I translated search preferences into criteria covering role type, experience, location, work permission, salary and responsibilities.
+**China and overseas results are not merged into a combined inbox or application tracker.** Each track is assessed, tracked and reviewed separately.
 
-| Criterion | Treatment |
-|---|---|
-| Clear exclusion | Remove from further assessment and record the reason |
-| Relevant strength or gap | Include in scoring and explain the judgement |
-| Unconfirmed information | Flag for verification rather than assume a favourable answer |
+```mermaid
+flowchart TD
+    A["Define search goals<br/>Create track-specific configurations"]
 
-I distinguished essential qualifications from preferred experience, so optional requirements would not become automatic barriers.
+    subgraph CN["China track"]
+        C1["Search China-track sources"]
+        C2["Filter and verify listings"]
+        C3["China job inbox"]
+        C4["Assess fit and review evidence"]
+        C5["User selects roles<br/>for further assessment or application"]
+        C6["China application tracker"]
+        C7["Review China-track results"]
 
-### Separating China and overseas workflows
+        C1 --> C2 --> C3 --> C4 --> C5 --> C6 --> C7
+        C7 -.-> C1
+    end
 
-The two workflows use different recruitment sources, keywords, search windows and filters, with separate job inboxes, application trackers and scan statistics.
+    subgraph OS["Overseas track"]
+        O1["Search overseas sources"]
+        O2["Filter and verify listings"]
+        O3["Overseas job inbox"]
+        O4["Assess fit and review evidence"]
+        O5["User selects roles<br/>for further assessment or application"]
+        O6["Overseas application tracker"]
+        O7["Review overseas-track results"]
 
-- A China-specific command wrapper, `local/cn.sh`, selects the appropriate files and separates scan statistics.
-- A command check, `local/guard-cn.mjs`, catches some common mistakes that could write China-line updates into overseas records.
-- Shared scan history helps identify duplicates across both workflows.
+        O1 --> O2 --> O3 --> O4 --> O5 --> O6 --> O7
+        O7 -.-> O1
+    end
 
-These controls address common mistakes in a personal workflow. They do not provide complete isolation or protection against simultaneous runs.
+    A --> C1
+    A --> O1
 
-### Adding recruitment sources
+    classDef step fill:#EEEAFF,stroke:#9270DB,color:#24292F,stroke-width:1px;
+    class A,C1,C2,C3,C4,C5,C6,C7,O1,O2,O3,O4,O5,O6,O7 step;
+```
 
-With AI coding assistance, I implemented local parsing scripts for five recruitment sites:
+### How the records are separated
+
+| Purpose | China track | Overseas track |
+|---|---|---|
+| Search configuration | `data/portals-cn.yml` | `portals.yml` |
+| Job inbox | `data/pipeline-cn.md` | `data/pipeline.md` |
+| Application tracker | `data/applications-cn.md` | `data/applications.md` |
+| Scan statistics | `data/scan-runs-cn.tsv` | `data/scan-runs.tsv` |
+
+Candidate facts and common assessment rules can be reused. Scan history is shared for duplicate detection, while each track retains its own results and application progress.
+
+### Controls used
+
+- `local/cn.sh` selects the China-specific files and separates its scan statistics.
+- `local/guard-cn.mjs` catches some common commands that could write China updates into overseas records.
+- Rule snapshots and a change log preserve the criteria used for each round.
+
+The branches represent independent workflows. The current local setup runs scans sequentially because overlapping runs could mix shared scan statistics.
+
+The same configuration pattern could be adapted to additional markets or career directions.
+
+## 3. Recruitment-Source Extensions
+
+With AI coding assistance, I implemented local parsing scripts and connected their output to the existing Career Ops scanner.
 
 | Source | Approach |
 |---|---|
@@ -58,168 +105,71 @@ With AI coding assistance, I implemented local parsing scripts for five recruitm
 | Zalando | Job links and locations extracted from recruitment pages |
 | Revolut | Browser-based page reading, with a link-extraction fallback |
 
-The scripts return listings in the format expected by Career Ops, allowing its existing filters and duplicate checks to process them. Website changes may require these scripts to be updated.
+The scripts return listings in the format expected by Career Ops, allowing its existing filters and duplicate checks to process them.
 
-### Making scoring explicit
+These implementations reflect the websites at the time of use. Changes to recruitment interfaces may require maintenance.
 
-I defined weights and score limits to reduce differences between initial screening and detailed assessment.
+## 4. Screening and Review Rules
 
-| Dimension | Initial screening | Detailed assessment |
-|---|---:|---:|
-| Experience and qualification match | 45% | 40% |
-| Career direction | 30% | 25% |
-| Location, work permission and contract | 15% | 15% |
-| Compensation | 10% | 10% |
-| Company and culture | — | 10% |
+The main purpose of the rules is to make decisions consistent and explainable.
 
-Each dimension is scored from 1 to 5. Essential qualifications then limit the final score:
-
-| Essential qualifications | Maximum score |
-|---|---:|
-| All met | No additional limit |
-| Partly met, with none clearly missing | 3.9 |
-| One missing | 3.4 |
-| Two or more missing | 2.9 |
-
-**The final score is the lower of the weighted score and the applicable limit, rounded to one decimal place.**
-
-This prevents a desirable location or strong career interest from outweighing a missing essential qualification. Unknown information is not automatically treated as favourable.
-
-Initial screening categories are:
-
-- **PASS:** 3.5 or above, with no exclusion triggered.
-- **MARGINAL:** 3.0–3.4.
-- **FAIL:** Below 3.0, or a clear exclusion applies.
-
-A PASS means a role may warrant further assessment—not that the user should apply.
-
-## 3. Workflow
-
-A common workflow is adapted into separate search tracks. Each track has its own recruitment sources, search criteria, job inbox and application records.
-
-The China and overseas tracks can be progressed independently. Results are reviewed by track before the user selects roles for detailed assessment.
-
-```mermaid
-flowchart TD
-    A["Define search goals<br/>Markets, roles and requirements"]
-
-    subgraph CN["China track"]
-        C1["Configure China sources<br/>Keywords and eligibility rules"]
-        C2["Find and filter listings<br/>Remove duplicates and verify details"]
-        C3["Assess relevant roles<br/>Produce a China shortlist"]
-        C1 --> C2 --> C3
-    end
-
-    subgraph OS["Overseas track"]
-        O1["Configure overseas sources<br/>Keywords and eligibility rules"]
-        O2["Find and filter listings<br/>Remove duplicates and verify details"]
-        O3["Assess relevant roles<br/>Produce an overseas shortlist"]
-        O1 --> O2 --> O3
-    end
-
-    A --> C1
-    A --> O1
-
-    C3 --> H["User selects roles<br/>for detailed assessment"]
-    O3 --> H
-
-    H --> D["Review full assessments<br/>Decide whether to apply"]
-    D --> R["Track applications separately<br/>Review results and refine each track"]
-
-    classDef step fill:#EEEAFF,stroke:#9270DB,color:#24292F,stroke-width:1px;
-    class A,C1,C2,C3,O1,O2,O3,H,D,R step;
-```
-
-Within each track, background scanning and web discovery can run alongside each other. Results are combined after scanning finishes, with duplicate and verification checks.
-
-The two branches represent separate workflows. In the current local implementation, scans are run sequentially to keep shared statistics correctly attributed.
-
-AI assists with assessment; the user selects roles for further review and decides whether to apply.
-## 4. Review Case: 79 Job Assessments
-
-A China-line scan on 16 November 2026 recorded:
-
-| Stage | Count |
-|---|---:|
-| Raw listings before title filtering | 14,139 |
-| Excluded by title | 12,628 |
-| Excluded by posting date | 1,391 |
-| Previously seen or tracked duplicates | 37 |
-| New listings | 83 |
-| Excluded following a user scope change | 4 |
-| Entered job-description screening | 79 |
-
-The raw listing count represents data processed by the scanner, not jobs individually reviewed by me.
-
-### Evidence retained
-
-The round saved job descriptions, scoring inputs, reasons for score limits, final categories and review summaries:
-
-- `jd-capture-qa.json`: job-description capture checks.
-- `triage-scores.json`: individual scoring inputs and results.
-- `triage-qa.json`: calculation, score-limit, category and link checks.
-- `structured-scan-success-summary.json`: successful scan counts.
-
-These records remain private. This case study presents aggregate findings without publishing personal application data or individual assessments.
-
-### Review findings
-
-| Check | Result |
+| Check | Treatment |
 |---|---|
-| Assessment records | 79 |
-| Unique job URLs | 79 |
-| PASS / MARGINAL / FAIL | 32 / 19 / 28 |
-| Saved job descriptions | 79, recorded as active when captured |
-| Calculation, score-limit or category discrepancies found during recalculation | 0 |
+| Outside the track’s scope | Exclude and record the reason |
+| Essential qualification | Identify whether it is met, partly met or missing |
+| Preferred experience | Record as a strength or gap, not an automatic barrier |
+| Unclear information | Keep labelled as unverified |
+| Unavailable original page | Do not assume the job is closed |
 
-On 10 December 2026, while preparing this case study, I used Codex to separately recalculate all 79 saved assessments and check their associated job-description files. The results agreed with the historical review summary.
+Initial screening uses weighted scores for experience match, career direction, location/work permission and compensation.
 
-**This confirms calculation and record consistency—not matching accuracy.** It does not establish that every judgement was manually verified or that the jobs remain open.
+Essential-qualification limits prevent a high score in other dimensions from hiding a critical gap. A screening PASS identifies a role for further consideration; it is not an instruction to apply.
 
-## 5. Handling Errors and Uncertainty
+For configuration details and scoring rules, see [Search Configuration and Screening Rules](docs/screening-rules.md).
 
-### Unavailable pages are not confirmed closures
+## 5. Examples of Checks and Corrections
 
-Two listings were incorrectly classified as expired after their original pages failed. The classifications were withdrawn and changed to “unverified,” because page failure alone did not establish closure.
+### Correcting unsupported closure decisions
 
-The workflow distinguishes confirmed closure, an unavailable original page, and information that could not be verified.
+Two listings were initially classified as expired after their original pages became unavailable. The classifications were withdrawn and changed to “unverified,” because page failure alone did not establish that recruitment had ended.
 
-### Failed scans do not mean there are no jobs
+### Separating failed scans from successful retries
 
-The first scan attempt in the 79-job case failed because of network access. The successful retry was recorded separately, so a failed run reporting zero jobs would not be interpreted as a lack of opportunities.
+In one China-track round, the first scan attempt failed because of network access. The successful retry was recorded separately, preventing a failed run reporting zero jobs from being interpreted as no available opportunities.
 
-### Rule changes need a history
+### Checking saved assessment records
 
-Rule snapshots and a change log preserve the criteria used for each round. Results produced under different rules should not automatically be treated as evidence of market changes.
+That China round produced 79 initial assessments:
 
-## 6. Tools and Limitations
+- 32 PASS.
+- 19 MARGINAL.
+- 28 FAIL.
+
+The private project retained job descriptions, scoring inputs and assessment reasons. During case-study preparation on 10 December 2026, a separate check with Codex found no discrepancies in the saved calculations, score limits or categories.
+
+This verifies record consistency, not job-matching accuracy. It does not establish that every judgement was manually confirmed or that the jobs remain open.
+
+## 6. Tools and Repository Scope
 
 | Tool or format | Use |
 |---|---|
 | YAML | Recruitment sources, keywords and search filters |
-| Shell / Zsh | Workflow selection and scan-statistics separation |
-| JavaScript / Node.js | Local parsing scripts, scoring calculations and reporting |
+| Shell / Zsh | Track selection and scan-statistics separation |
+| JavaScript / Node.js | Local parsing scripts, calculations and reporting |
 | Playwright | Browser-based page reading |
 | JSON / Markdown | Evidence records, assessment results and documentation |
 | Claude Code / Codex | Assisted implementation, troubleshooting and verification |
 
-I set the requirements, made decisions about screening criteria, and reviewed results. AI coding tools assisted with implementation, troubleshooting, documentation and verification.
+This repository documents the workflow and selected configuration principles. It is not a complete installation package.
 
-Current limitations include:
+Personal profiles, CVs, application records and individual job assessments remain private.
 
-- Matching judgements still require interpretation of job descriptions and candidate experience.
-- Keyword and location filters can exclude relevant roles.
-- Some scripts contain batch-specific exceptions and are not general-purpose components.
-- Recruitment websites may change their interfaces or access requirements.
-- Interview rates, offer rates and time savings were not measured.
-
-Personal profiles, application records, CVs and full job-level assessments remain private.
+Current limitations include subjective matching judgements, possible false exclusions from filters, batch-specific scripts and changing recruitment websites. Interview rates, offer rates and time savings were not measured.
 
 ## 7. Upstream Project and Attribution
 
 Career Ops was created by Santiago Fernández de Valderrama and is available under the [MIT License](https://github.com/career-ops-hq/career-ops/blob/main/LICENSE).
 
-The upstream project provides the core scanning, assessment and application-management capabilities. My contributions described here are the personal configurations, workflow customisations, local source extensions, scoring rules and quality-review practices. Upstream features and automatic updates are not claimed as my original work.
+The upstream project provides the core scanning, assessment and application-management capabilities. This case study describes my configurations, workflow customisations, local source extensions and review practices. Upstream features and automatic updates are not claimed as my original work.
 
 Required copyright and licence notices must be retained when redistributing substantial upstream material. This is an independent personal project with no official affiliation or endorsement.
-````
